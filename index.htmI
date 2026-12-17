@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="am">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EthioBet & Keno (ETB)</title>
+    <style>
+        :root {
+            --bg-dark: #0f172a;
+            --card-bg: #1e293b;
+            --primary: #10b981;
+            --accent: #f59e0b;
+            --text: #f8fafc;
+            --muted: #94a3b8;
+        }
+        * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { background-color: var(--bg-dark); color: var(--text); margin: 0; padding-bottom: 80px; }
+        
+        /* Header */
+        header {
+            background-color: var(--card-bg);
+            padding: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid var(--primary);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        .logo { font-size: 20px; font-weight: bold; color: var(--primary); }
+        .wallet {
+            background: #064e3b;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-weight: bold;
+            color: #34d399;
+            border: 1px solid var(--primary);
+        }
+
+        /* Navigation Tabs */
+        .tabs { display: flex; background: var(--card-bg); margin: 10px; border-radius: 10px; overflow: hidden; }
+        .tab-btn {
+            flex: 1; padding: 12px; border: none; background: transparent;
+            color: var(--muted); font-size: 16px; font-weight: bold; cursor: pointer;
+        }
+        .tab-btn.active { background: var(--primary); color: #000; }
+
+        /* Container */
+        .container { padding: 10px; max-width: 600px; margin: auto; }
+        .section { display: none; }
+        .section.active { display: block; }
+
+        /* Football Matches */
+        .match-card {
+            background: var(--card-bg);
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 12px;
+            border: 1px solid #334155;
+        }
+        .league { font-size: 12px; color: var(--accent); margin-bottom: 5px; }
+        .teams { font-size: 16px; font-weight: bold; margin-bottom: 10px; }
+        .odds-group { display: flex; gap: 8px; }
+        .odd-btn {
+            flex: 1; background: #0f172a; border: 1px solid #475569;
+            color: var(--text); padding: 10px; border-radius: 6px;
+            cursor: pointer; display: flex; justify-content: space-between;
+        }
+        .odd-btn.selected { background: var(--primary); color: #000; font-weight: bold; border-color: var(--primary); }
+
+        /* Keno Grid */
+        .keno-info { text-align: center; margin-bottom: 10px; font-size: 14px; color: var(--muted); }
+        .keno-grid {
+            display: grid;
+            grid-template-columns: repeat(8, 1fr);
+            gap: 5px;
+            background: var(--card-bg);
+            padding: 10px;
+            border-radius: 10px;
+        }
+        .keno-num {
+            aspect-ratio: 1;
+            background: #0f172a;
+            border: 1px solid #334155;
+            color: var(--text);
+            border-radius: 6px;
+            font-weight: bold;
+            cursor: pointer;
+            display: flex; align-items: center; justify-content: center;
+        }
+        .keno-num.picked { background: var(--accent); color: #000; }
+        .keno-num.drawn { background: #ef4444; color: #fff; }
+        .keno-num.hit { background: var(--primary); color: #000; transform: scale(1.05); }
+
+        /* Bet Controls */
+        .bet-box {
+            background: var(--card-bg);
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 15px;
+            border: 1px solid var(--primary);
+        }
+        .input-group { display: flex; gap: 10px; margin: 10px 0; }
+        input[type="number"] {
+            flex: 1; padding: 10px; border-radius: 6px; border: 1px solid #475569;
+            background: #0f172a; color: white; font-size: 16px;
+        }
+        .place-btn {
+            background: var(--primary); color: #000; border: none;
+            padding: 12px 20px; border-radius: 6px; font-weight: bold;
+            font-size: 16px; cursor: pointer; width: 100%;
+        }
+        .clear-btn {
+            background: #ef4444; color: white; border: none;
+            padding: 8px 12px; border-radius: 6px; cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="logo">⚽ EthioBet & Keno</div>
+    <div class="wallet">ሂሳብ: <span id="balance">1000.00</span> ETB</div>
+</header>
+
+<div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('football')">⚽ እግር ኳስ (Sports)</button>
+    <button class="tab-btn" onclick="switchTab('keno')">🎱 ኬኖ (Keno)</button>
+</div>
+
+<div class="container">
+    <!-- FOOTBALL SECTION -->
+    <div id="football" class="section active">
+        <div id="matches-container">ጨዋታዎች በመጫን ላይ ናቸው...</div>
+
+        <div class="bet-box" id="football-slip" style="display:none;">
+            <div style="display:flex; justify-content:space-between;">
+                <strong>የተመረጡ ጨዋታዎች (<span id="slip-count">0</span>)</strong>
+                <button class="clear-btn" onclick="clearFootballSlip()">አጥፋ</button>
+            </div>
+            <p>ጠቅላላ ኦድ (Total Odds): <strong id="total-odds" style="color:var(--accent)">1.00</strong></p>
+            <div class="input-group">
+                <input type="number" id="fb-stake" placeholder="መወራረጃ ብር (ETB)" value="50" oninput="updateFootballWin()">
+            </div>
+            <p>የሚያሸንፉት ብር: <strong id="fb-win" style="color:var(--primary)">0.00</strong> ETB</p>
+            <button class="place-btn" onclick="placeFootballBet()">ውርርድ ቁረጥ (Place Bet)</button>
+        </div>
+    </div>
+
+    <!-- KENO SECTION -->
+    <div id="keno" class="section">
+        <div class="keno-info">
+            ከ 1 እስከ 10 ቁጥሮችን ይምረጡ (የተመረጡ: <span id="keno-picked-count" style="color:var(--accent); font-weight:bold;">0</span>/10)
+        </div>
+        <div class="keno-grid" id="keno-grid"></div>
+
+        <div class="bet-box">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+                <span>መወራረጃ (ETB):</span>
+                <button class="clear-btn" onclick="clearKeno()">ቁጥሮችን አጽዳ</button>
+            </div>
+            <div class="input-group">
+                <input type="number" id="keno-stake" value="20" min="5" placeholder="ብር ያስገቡ">
+            </div>
+            <button class="place-btn" onclick="playKeno()">🎱 ኬኖ አጫውት (Draw)</button>
+            <div id="keno-result" style="margin-top:10px; text-align:center; font-weight:bold;"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+    let balance = 1000.00;
+    let selectedBets = {};
+    let kenoPicks = [];
+
+    // የእግር ኳስ API መረጃ (ለሙከራ የተዘጋጀ - በኋላ በእውነተኛ API Key ይተካል)
+    const API_KEY = "YOUR_ODDS_API_KEY"; 
+    
+    const sampleMatches = [
+        { id: 1, league: "Premier League", home: "Arsenal", away: "Chelsea", odds: { "1": 1.85, "X": 3.50, "2": 4.20 } },
+        { id: 2, league: "La Liga", home: "Real Madrid", away: "Barcelona", odds: { "1": 2.10, "X": 3.40, "2": 3.20 } },
+        { id: 3, league: "Champions League", home: "Bayern Munich", away: "PSG", odds: { "1": 1.95, "X": 3.60, "2": 3.70 } },
+        { id: 4, league: "Serie A", home: "Juventus", away: "AC Milan", odds: { "1": 2.30, "X": 3.10, "2": 3.15 } }
+    ];
+
+    function updateBalanceUI() {
+        document.getElementById('balance').innerText = balance.toFixed(2);
+    }
+
+    function switchTab(tab) {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+        event.target.classList.add('active');
+        document.getElementById(tab).classList.add('active');
+    }
+
+    // --- FOOTBALL LOGIC ---
+    async function loadMatches() {
+        const container = document.getElementById('matches-container');
+        // እዚህ ጋር API Key ሲገባ ከኢንተርኔት ቀጥታ ያመጣል
+        if (API_KEY !== "YOUR_ODDS_API_KEY") {
+            try {
+                const res = await fetch(`https://the-odds-api.com{API_KEY}&regions=eu&markets=h2h`);
+                const data = await res.json();
+                // API Data formatting logic goes here
+            } catch (e) { console.error("API Error", e); }
+        }
+
+        container.innerHTML = "";
+        sampleMatches.forEach(m => {
+            const card = document.createElement('div');
+            card.className = 'match-card';
+            card.innerHTML = `
+                <div class="league">${m.league}</div>
+                <div class="teams">${m.home} vs ${m.away}</div>
+                <div class="odds-group">
+                    <button class="odd-btn" id="btn-${m.id}-1" onclick="toggleOdd(${m.id}, '1', ${m.odds['1']}, '${m.home} vs ${m.away}')">
+                        <span>1</span> <span>${m.odds['1'].toFixed(2)}</span>
+                    </button>
+                    <button class="odd-btn" id="btn-${m.id}-X" onclick="toggleOdd(${m.id}, 'X', ${m.odds['X']}, '${m.home} vs ${m.away}')">
+                        <span>X</span> <span>${m.odds['X'].toFixed(2)}</span>
+                    </button>
+                    <button class="odd-btn" id="btn-${m.id}-2" onclick="toggleOdd(${m.id}, '2', ${m.odds['2']}, '${m.home} vs ${m.away}')">
+                        <span>2</span> <span>${m.odds['2'].toFixed(2)}</span>
+                    </button>
+                </div>
+            `;
+            container.appendChild(card);
+        });
+    }
+
+    function toggleOdd(matchId, pick, odd, matchName) {
+        // ቀድሞ የተመረጠ ካለ ማንሳት
+        ['1', 'X', '2'].forEach(p => {
+            const btn = document.getElementById(`btn-${matchId}-${p}`);
+            if (btn) btn.classList.remove('selected');
+        });
+
+        if (selectedBets[matchId] && selectedBets[matchId].pick === pick) {
+            delete selectedBets[matchId];
+        } else {
+            selectedBets[matchId] = { pick, odd, matchName };
+            document.getElementById(`btn-${matchId}-${pick}`).classList.add('selected');
+        }
+        updateFootballSlip();
+    }
+
+    function updateFootballSlip() {
+        const keys = Object.keys(selectedBets);
+        const slip = document.getElementById('football-slip');
+        if (keys.length === 0) {
+            slip.style.display = 'none';
+            return;
+        }
+        slip.style.display = 'block';
+        document.getElementById('slip-count').innerText = keys.length;
+
+        let totalOdds = 1;
+        keys.forEach(k => totalOdds *= selectedBets[k].odd);
+        document.getElementById('total-odds').innerText = totalOdds.toFixed(2);
+        updateFootballWin();
+    }
+
+    function updateFootballWin() {
+        const totalOdds = parseFloat(document.getElementById('total-odds').innerText);
+        const stake = parseFloat(document.getElementById('fb-stake').value) || 0;
+        document.getElementById('fb-win').innerText = (totalOdds * stake).toFixed(2);
+    }
+
+    function clearFootballSlip() {
+        selectedBets = {};
+        document.querySelectorAll('.odd-btn').forEach(b => b.classList.remove('selected'));
+        updateFootballSlip();
+    }
+
+    function placeFootballBet() {
+        const stake = parseFloat(document.getElementById('fb-stake').value);
+        if (!stake || stake <= 0) return alert("እባክዎ ትክክለኛ ብር ያስገቡ!");
+        if (stake > balance) return alert("በቂ ሂሳብ የለዎትም!");
+
+        balance -= stake;
+        updateBalanceUI();
+        alert(`ውርርድዎ በተሳካ ሁኔታ ተቆርጧል! (${stake} ETB)`);
+        clearFootballSlip();
+    }
+
+    // --- KENO LOGIC ---
+    function initKeno() {
+        const grid = document.getElementById('keno-grid');
+        grid.innerHTML = "";
+        for (let i = 1; i <= 80; i++) {
+            const btn = document.createElement('button');
+            btn.className = 'keno-num';
+            btn.id = `keno-${i}`;
+            btn.innerText = i;
+            btn.onclick = () => toggleKenoNum(i);
+            grid.appendChild(btn);
+        }
+    }
+
+    function toggleKenoNum(num) {
+        // Reset previous draw colors
+        document.querySelectorAll('.keno-num').forEach(el => {
+            el.classList.remove('drawn', 'hit');
+        });
+
+        const idx = kenoPicks.indexOf(num);
+        if (idx > -1) {
+            kenoPicks.splice(idx, 1);
+            document.getElementById(`keno-${num}`).classList.remove('picked');
+        } else {
+            if (kenoPicks.length >= 10) return alert("ከ10 ቁጥር በላይ መምረጥ አይቻልም!");
+            kenoPicks.push(num);
+            document.getElementById(`keno-${num}`).classList.add('picked');
+        }
+        document.getElementById('keno-picked-count').innerText = kenoPicks.length;
+    }
+
+    function clearKeno() {
+        kenoPicks = [];
+        document.querySelectorAll('.keno-num').forEach(el => {
+            el.classList.remove('picked', 'drawn', 'hit');
+        });
+        document.getElementById('keno-picked-count').innerText = "0";
+        document.getElementById('keno-result').innerText = "";
+    }
+
+    function playKeno() {
+        if (kenoPicks.length === 0) return alert("እባክዎ ቢያንስ 1 ቁጥር ይምረጡ!");
+        const stake = parseFloat(document.getElementById('keno-stake').value);
+        if (!stake || stake <= 0) return alert("ትክክለኛ ብር ያስገቡ!");
+        if (stake > balance) return alert("በቂ ሂሳብ የለዎትም!");
+
+        balance -= stake;
+        updateBalanceUI();
+
+        // 20 የዘፈቀደ ቁጥሮችን ማውጣት
+        let drawn = [];
+        while (drawn.length < 20) {
+            let r = Math.floor(Math.random() * 80) + 1;
+            if (!drawn.includes(r)) drawn.push(r);
+        }
+
+        // ውጤቱን ማሳየት
+        let hits = 0;
+        document.querySelectorAll('.keno-num').forEach(el => el.classList.remove('drawn', 'hit'));
+        
+        drawn.forEach(num => {
+            const el = document.getElementById(`keno-${num}`);
+            if (kenoPicks.includes(num)) {
+                el.classList.add('hit');
+                hits++;
+            } else {
+                el.classList.add('drawn');
+            }
+        });
+
+        // ቀላል የአሸናፊነት ስሌት (Payout Multiplier)
+        let multiplier = 0;
+        if (hits >= 1 && kenoPicks.length <= 3) multiplier = hits * 1.5;
+        else if (hits >= 2) multiplier = hits * 2;
+
+        const winAmount = stake * multiplier;
+        if (winAmount > 0) {
+            balance += winAmount;
+            updateBalanceUI();
+            document.getElementById('keno-result').innerHTML = `<span style="color:#10b981">🎉 እንኳን ደስ አለዎት! ${hits} ቁጥር አግኝተው ${winAmount.toFixed(2)} ETB አሸንፈዋል!</span>`;
+        } else {
+            document.getElementById('keno-result').innerHTML = `<span style="color:#ef4444">${hits} ቁጥር ብቻ አግኝተዋል። እንደገና ይሞክሩ!</span>`;
+        }
+    }
+
+    // Initialize
+    loadMatches();
+    initKeno();
+</script>
+
+</body>
+</html>
